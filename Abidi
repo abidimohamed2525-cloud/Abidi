@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LAST RUN - آخر عدّاء</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;overflow:hidden;background:#101522;color:white;
+  font-family:Arial,Tahoma,sans-serif;touch-action:none
+}
+button{font-family:inherit;cursor:pointer;border:0}
+#game{position:fixed;inset:0}
+canvas{display:block}
+.screen{
+  position:fixed;inset:0;z-index:5;display:flex;
+  align-items:center;justify-content:center;
+  background:linear-gradient(145deg,rgba(9,16,35,.91),rgba(15,37,55,.83));
+  padding:15px;overflow:auto
+}
+.panel{
+  width:min(440px,96vw);max-height:94vh;overflow:auto;
+  text-align:center;padding:23px 17px;border-radius:25px;
+  background:linear-gradient(145deg,#202e49,#101a2c);
+  border:2px solid #526d91;
+  box-shadow:0 15px 50px #0009
+}
+.logo{
+  font-size:38px;font-weight:1000;letter-spacing:3px;
+  color:#ffd45c;text-shadow:0 4px 0 #9c581e,0 0 22px #ffb52c
+}
+.subtitle{color:#c6d9ef;margin:8px 0 18px}
+.btn{
+  width:100%;padding:13px;margin:6px 0;border-radius:14px;
+  color:#172033;font-weight:900;font-size:16px;
+  background:linear-gradient(135deg,#ffe37a,#ffad35);
+  box-shadow:0 4px 0 #a85b20
+}
+.btn.secondary{
+  background:linear-gradient(135deg,#83eaff,#3e9bdb);
+  box-shadow:0 4px 0 #23608f
+}
+.btn.dark{
+  background:linear-gradient(135deg,#596b87,#34445d);
+  color:white;box-shadow:0 4px 0 #202b3e
+}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.row{display:flex;gap:8px}
+.row .btn{flex:1}
+.hidden{display:none!important}
+.stats{
+  display:flex;justify-content:space-around;gap:8px;
+  margin:12px 0;padding:12px;border-radius:14px;
+  background:#0c1526;color:#ffe37a;font-weight:bold
+}
+.card{
+  background:#111d30;border:1px solid #435978;
+  border-radius:14px;padding:12px;margin:8px 0
+}
+.small{font-size:12px;color:#b9c9df}
+#hud{
+  position:fixed;z-index:3;top:10px;left:10px;right:10px;
+  display:none;justify-content:space-between;align-items:flex-start;
+  pointer-events:none
+}
+.hudbox{
+  background:#101b2bdc;border:1px solid #8298b5;
+  border-radius:13px;padding:9px 12px;font-weight:bold;
+  font-size:14px;text-shadow:0 2px 3px #000
+}
+#pause{
+  pointer-events:auto;border-radius:12px;padding:9px 13px;
+  background:#ffd15c;font-weight:bold
+}
+#controls{
+  display:none;position:fixed;z-index:4;bottom:18px;
+  left:0;right:0;justify-content:space-between;
+  padding:0 18px;pointer-events:none
+}
+.control{
+  pointer-events:auto;width:65px;height:65px;border-radius:50%;
+  background:#ffffff35;border:2px solid #ffffffa8;color:white;
+  font-size:25px;font-weight:bold;backdrop-filter:blur(5px)
+}
+.control:active{background:#ffce58aa}
+#toast{
+  position:fixed;z-index:10;top:22%;left:50%;
+  transform:translateX(-50%);background:#ffd45c;color:#182238;
+  padding:12px 22px;border-radius:25px;font-weight:bold;
+  display:none;white-space:nowrap
+}
+#progress{
+  position:fixed;z-index:3;bottom:5px;left:15%;right:15%;
+  height:5px;background:#ffffff44;border-radius:10px;display:none
+}
+#bar{height:100%;width:0;background:#ffd45c;border-radius:10px}
+</style>
+</head>
+
+<body>
+<div id="game"></div>
+
+<div id="hud">
+  <div class="hudbox">
+    🪙 <span id="runCoins">0</span>
+    &nbsp; 💎 <span id="runGems">0</span>
+    <br><span class="small">النقاط: <span id="score">0</span></span>
+  </div>
+  <button id="pause" onclick="pauseGame()">Ⅱ إيقاف</button>
+</div>
+
+<div id="controls">
+  <div class="row">
+    <button class="control" id="left">◀</button>
+    <button class="control" id="right">▶</button>
+  </div>
+  <div class="row">
+    <button class="control" id="slide">↧</button>
+    <button class="control" id="jump">⬆</button>
+  </div>
+</div>
+<div id="progress"><div id="bar"></div></div>
+<div id="toast"></div>
+
+<!-- الصفحة الرئيسية -->
+<div class="screen" id="home">
+  <div class="panel">
+    <div class="logo">LAST RUN</div>
+    <h2>🏃 آخر عدّاء</h2>
+    <p class="subtitle">اركض، اجمع الكنوز، وافتح عوالم جديدة!</p>
+    <div class="stats">
+      <span>🪙 <b id="wallet">0</b></span>
+      <span>💎 <b id="gemsWallet">0</b></span>
+      <span>🏆 <b id="best">0</b></span>
+    </div>
+    <button class="btn" onclick="startGame()">▶ ابدأ اللعب</button>
+    <div class="row">
+      <button class="btn secondary" onclick="showScreen('levels')">🗺️ المراحل</button>
+      <button class="btn secondary" onclick="showScreen('character')">👕 الشخصية</button>
+    </div>
+    <div class="row">
+      <button class="btn dark" onclick="showScreen('shop')">🛍️ المتجر</button>
+      <button class="btn dark" onclick="showScreen('settings')">⚙️ الإعدادات</button>
+    </div>
+    <p class="small">اجمع الجواهر الثلاث في كل مرحلة!</p>
+  </div>
+</div>
+
+<!-- المراحل -->
+<div class="screen hidden" id="levels">
+  <div class="panel">
+    <h2>🗺️ اختر المرحلة</h2>
+    <p class="small">اجتز المرحلة لفتح المرحلة التالية.</p>
+    <div id="levelsList"></div>
+    <button class="btn dark" onclick="showScreen('home')">رجوع</button>
+  </div>
+</div>
+
+<!-- الشخصية -->
+<div class="screen hidden" id="character">
+  <div class="panel">
+    <h2>👕 تخصيص الشخصية</h2>
+    <div class="card">
+      <div style="font-size:75px">🧢</div>
+      <h3>اختر لون ملابسك</h3>
+      <div class="row">
+        <button class="btn" style="background:#e94c5c" onclick="setSkin('#e94c5c')">أحمر</button>
+        <button class="btn" style="background:#328de0" onclick="setSkin('#328de0')">أزرق</button>
+        <button class="btn" style="background:#35bd83" onclick="setSkin('#35bd83')">أخضر</button>
+      </div>
+      <div class="row">
+        <button class="btn" style="background:#a36ce0" onclick="setSkin('#a36ce0')">بنفسجي</button>
+        <button class="btn" style="background:#f1a735" onclick="setSkin('#f1a735')">برتقالي</button>
+      </div>
+      <p class="small">سيظهر لون ملابسك على الشخصية أثناء اللعب.</p>
+    </div>
+    <button class="btn dark" onclick="showScreen('home')">رجوع</button>
+  </div>
+</div>
+
+<!-- المتجر -->
+<div class="screen hidden" id="shop">
+  <div class="panel">
+    <h2>🛍️ متجر الكنوز</h2>
+    <div class="stats"><span>رصيدك: 🪙 <b id="shopWallet">0</b></span></div>
+    <div class="card">
+      <h3>🛡️ درع الحماية</h3>
+      <p class="small">يحميك من اصطدام واحد أثناء الجولة.</p>
+      <button class="btn" onclick="buyShield()">شراء بـ 50 🪙</button>
+    </div>
+    <div class="card">
+      <h3>🧲 مغناطيس العملات</h3>
+      <p class="small">يجذب العملات القريبة لمدة قصيرة.</p>
+      <button class="btn" onclick="buyMagnet()">شراء بـ 80 🪙</button>
+    </div>
+    <button class="btn dark" onclick="showScreen('home')">رجوع</button>
+  </div>
+</div>
+
+<!-- الإعدادات -->
+<div class="screen hidden" id="settings">
+  <div class="panel">
+    <h2>⚙️ الإعدادات</h2>
+    <button class="btn" id="musicButton" onclick="toggleMusic()">🎵 تشغيل الموسيقى</button>
+    <button class="btn secondary" onclick="soundEnabled=!soundEnabled;showToast(soundEnabled?'الصوت يعمل':'تم إيقاف الصوت')">🔊 المؤثرات الصوتية</button>
+    <p class="small">تعمل الموسيقى بعد الضغط على زر التشغيل بسبب إعدادات المتصفح.</p>
+    <button class="btn dark" onclick="showScreen('home')">رجوع</button>
+  </div>
+</div>
+
+<!-- شاشة الإيقاف -->
+<div class="screen hidden" id="pauseScreen">
+  <div class="panel">
+    <h2>⏸️ اللعبة متوقفة</h2>
+    <button class="btn" onclick="resumeGame()">متابعة</button>
+    <button class="btn dark" onclick="goHome()">الصفحة الرئيسية</button>
+  </div>
+</div>
+
+<!-- نهاية الجولة -->
+<div class="screen hidden" id="result">
+  <div class="panel">
+    <h2 id="resultTitle">انتهت الجولة!</h2>
+    <div class="stats">
+      <span>🪙 <b id="resultCoins">0</b></span>
+      <span>💎 <b id="resultGems">0</b></span>
+      <span>⭐ <b id="resultScore">0</b></span>
+    </div>
+    <p id="resultMessage"></p>
+    <button class="btn" onclick="startGame()">🔁 العب مرة أخرى</button>
+    <button class="btn dark" onclick="goHome()">الصفحة الرئيسية</button>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports":{
+    "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+/* بيانات اللعبة */
+const saved = JSON.parse(localStorage.getItem("lastRunSave") || "{}");
+let wallet = saved.wallet || 0;
+let gemWallet = saved.gems || 0;
+let best = saved.best || 0;
+let unlocked = saved.unlocked || 1;
+let selectedLevel = 1;
+let outfit = saved.outfit || "#328de0";
+let shieldOwned = saved.shield || false;
+let magnetOwned = saved.magnet || false;
+let soundEnabled = true;
+
+function save(){
+  localStorage.setItem("lastRunSave",JSON.stringify({
+    wallet,gems:gemWallet,best,unlocked,outfit,
+    shield:shieldOwned,magnet:magnetOwned
+  }));
+  updateWallet();
+}
+function updateWallet(){
+  document.getElementById("wallet").textContent=wallet;
+  document.getElementById("gemsWallet").textContent=gemWallet;
+  document.getElementById("best").textContent=best;
+  document.getElementById("shopWallet").textContent=wallet;
+}
+updateWallet();
+
+/* واجهة الشاشات */
+const screens=["home","levels","character","shop","settings","pauseScreen","result"];
+window.showScreen=(name)=>{
+  screens.forEach(id=>document.getElementById(id).classList.add("hidden"));
+  document.getElementById(name).classList.remove("hidden");
+};
+window.goHome=()=>{
+  running=false;
+  document.getElementById("hud").style.display="none";
+  document.getElementById("controls").style.display="none";
+  document.getElementById("progress").style.display="none";
+  showScreen("home");
+};
+window.setSkin=(color)=>{
+  outfit=color;
+  playerShirt.material.color.set(color);
+  save();
+  showToast("تم تغيير ملابس الشخصية!");
+};
+
+/* قائمة المراحل */
+const levelNames=[
+  "الغابة الخضراء","مدينة السرعة","صحراء الذهب","الجبل الجليدي",
+  "وادي الصخور","المدينة الليلية","طريق البركان","جزيرة الكنوز",
+  "الغابة السحرية","الطريق الأسطوري"
+];
+function buildLevels(){
+  const list=document.getElementById("levelsList");
+  list.innerHTML="";
+  levelNames.forEach((name,i)=>{
+    const n=i+1,locked=n>unlocked;
+    const b=document.createElement("button");
+    b.className="btn "+(locked?"dark":"");
+    b.innerHTML=locked?`🔒 المرحلة ${n} - ${name}`:`🌟 المرحلة ${n} - ${name}`;
+    b.disabled=locked;
+    if(!locked)b.onclick=()=>{selectedLevel=n;startGame()};
+    list.appendChild(b);
+  });
+}
+window.openLevels=()=>{buildLevels();showScreen("levels")};
+document.querySelector('[onclick="showScreen(\\'levels\\')"]')?.addEventListener("click",buildLevels);
+
+/* الصوت والموسيقى */
+let audio=null,musicTimer=null,musicOn=false;
+function audioReady(){
+  if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==="suspended")audio.resume();
+}
+function tone(freq,duration=.12,type="sine",volume=.07){
+  if(!soundEnabled)return;
+  audioReady();
+  const o=audio.createOscillator(),g=audio.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(volume,audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+  o.connect(g);g.connect(audio.destination);
+  o.start();o.stop(audio.currentTime+duration);
+}
+function coinSound(){tone(880,.09);setTimeout(()=>tone(1250,.12),65)}
+function gemSound(){tone(660,.15);setTimeout(()=>tone(990,.18),100);setTimeout(()=>tone(1320,.2),200)}
+function crashSound(){tone(100,.25,"sawtooth",.1)}
+function startMusic(){
+  audioReady();
+  if(musicOn)return;
+  musicOn=true;
+  const notes=[392,494,587,494,440,523,659,587];
+  let i=0;
+  musicTimer=setInterval(()=>{
+    if(running&&musicOn)tone(notes[i++%notes.length],.18,"triangle",.035);
+  },230);
+  document.getElementById("musicButton").textContent="🎵 إيقاف الموسيقى";
+}
+function stopMusic(){
+  musicOn=false;clearInterval(musicTimer);
+  document.getElementById("musicButton").textContent="🎵 تشغيل الموسيقى";
+}
+window.toggleMusic=()=>musicOn?stopMusic():startMusic();
+
+/* إعداد Three.js */
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8bd6f2);
+scene.fog=new THREE.Fog(0x8bd6f2,35,115);
+
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);
+camera.position.set(0,5.2,9);
+camera.lookAt(0,1,-5);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.getElementById("game").appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x53617a,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);
+sun.position.set(-5,12,7);
+sun.castShadow=true;
+scene.add(sun);
+
+/* ألوان العوالم */
+const themes=[
+  [0x8bd6f2,0x348b51,0x5a9d55],
+  [0x9cc9e8,0x4b596b,0x535c6a],
+  [0xf5c16b,0xc58a35,0xb8752c],
+  [0xc5eaff,0x9ac9e9,0x9bbbd3],
+  [0xb8a58a,0x76624d,0x8c765d],
+  [0x20294e,0x273b62,0x394c6b],
+  [0xf08a53,0x633b32,0x9b5942],
+  [0x74d5cb,0x2e9a83,0x47b8a0],
+  [0x8a9ee8,0x394b8e,0x5968ad],
+  [0xf3d77b,0x80613c,0xb18a51]
+];
+
+/* الأرض والطريق */
+const ground=new THREE.Mesh(
+  new THREE.PlaneGeometry(150,150),
+  new THREE.MeshStandardMaterial({color:0x348b51})
+);
+ground.rotation.x=-Math.PI/2;ground.position.z=-35;
+ground.receiveShadow=true;scene.add(ground);
+
+const road=new THREE.Mesh(
+  new THREE.PlaneGeometry(8,150),
+  new THREE.MeshStandardMaterial({color:0x303846,roughness:1})
+);
+road.rotation.x=-Math.PI/2;road.position.set(0,.015,-35);
+road.receiveShadow=true;scene.add(road);
+
+const laneMarks=[];
+for(let z=-100;z<12;z+=8){
+  for(const x of [-1.33,1.33]){
+    const m=new THREE.Mesh(
+      new THREE.BoxGeometry(.07,.025,3.5),
+      new THREE.MeshStandardMaterial({color:0xffffff})
+    );
+    m.position.set(x,.04,z);scene.add(m);laneMarks.push(m);
+  }
+}
+const sideObjects=[];
+function makeTree(x,z){
+  const group=new THREE.Group();
+  const trunk=new THREE.Mesh(
+    new THREE.CylinderGeometry(.16,.23,1.5,7),
+    new THREE.MeshStandardMaterial({color:0x76502e})
+  );
+  trunk.position.y=.75;group.add(trunk);
+  const leaves=new THREE.Mesh(
+    new THREE.ConeGeometry(1.05,2.4,7),
+    new THREE.MeshStandardMaterial({color:0x247b4b})
+  );
+  leaves.position.y=2.3;group.add(leaves);
+  group.position.set(x,0,z);scene.add(group);sideObjects.push(group);
+}
+for(let z=-95;z<10;z+=10){
+  makeTree(-6-Math.random()*3,z);
+  makeTree(6+Math.random()*3,z-4);
+}
+
+/* الشخصية الكرتونية */
+const player=new THREE.Group();
+scene.add(player);
+player.position.set(0,0,2.2);
+
+const skinMat=new THREE.MeshStandardMaterial({color:0xffc58c});
+const shirtMat=new THREE.MeshStandardMaterial({color:outfit});
+const pantsMat=new THREE.MeshStandardMaterial({color:0x26344d});
+const shoeMat=new THREE.MeshStandardMaterial({color:0xf6f6f6});
+const darkMat=new THREE.MeshStandardMaterial({color:0x263044});
+
+function ball(parent,mat,x,y,z,sx,sy,sz){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),mat);
+  m.position.set(x,y,z);m.scale.set(sx,sy,sz);
+  m.castShadow=true;parent.add(m);return m;
+}
+const body=new THREE.Group();player.add(body);
+ball(body,shirtMat,0,1.15,0,.43,.55,.3);
+ball(body,skinMat,0,1.95,0,.38,.4,.36);
+ball(body,darkMat,0,2.25,0,.39,.19,.38);
+ball(body,skinMat,-.39,1.2,0,.14,.42,.15);
+ball(body,skinMat,.39,1.2,0,.14,.42,.15);
+ball(body,pantsMat,-.19,.52,0,.18,.42,.2);
+ball(body,pantsMat,.19,.52,0,.18,.42,.2);
+ball(body,shoeMat,-.2,.13,.1,.2,.13,.32);
+ball(body,shoeMat,.2,.13,.1,.2,.13,.32);
+ball(body,darkMat,-.14,2.02,.31,.045,.055,.025);
+ball(body,darkMat,.14,2.02,.31,.045,.055,.025);
+const playerShirt=shirtMat;
+const hat=ball(body,new THREE.MeshStandardMaterial({color:0xffc63d}),0,2.29,0,.42,.12,.4);
+
+/* درع بصري */
+const shieldRing=new THREE.Mesh(
+  new THREE.TorusGeometry(.72, .055,8,30),
+  new THREE.MeshStandardMaterial({color:0x43e8ff,emissive:0x1688aa})
+);
+shieldRing.position.y=1.1;shieldRing.visible=false;player.add(shieldRing);
+
+/* عناصر اللعبة */
+let obstacles=[],coins=[],gems=[],powerups=[];
+const laneX=[-2.25,0,2.25];
+let running=false,paused=false;
+let lane=1,velocityY=0,jumping=false,sliding=false;
+let runCoins=0,runGems=0,score=0,distance=0;
+let shieldActive=false,magnetActive=false;
+let shieldTimer=0,magnetTimer=0;
+let spawnTimer=0,coinTimer=0;
+const clock=new THREE.Clock();
+
+function material(color,extra={}){
+  return new THREE.MeshStandardMaterial({color,...extra});
+}
+function clearItems(arr){
+  arr.forEach(o=>scene.remove(o.mesh));
+  arr.length=0;
+}
+function createObstacle(type,laneIndex,z){
+  let mesh;
+  if(type==="car"){
+    mesh=new THREE.Group();
+    const base=new THREE.Mesh(new THREE.BoxGeometry(1.55,.7,2.6),material(0xe64c4c,{metalness:.25}));
+    base.position.y=.65;mesh.add(base);
+    const top=new THREE.Mesh(new THREE.BoxGeometry(1.05,.65,1.25),material(0x9dd8ef));
+    top.position.set(0,1.25,-.15);mesh.add(top);
+    for(const x of [-.62,.62])for(const zz of [-.8,.8]){
+      const w=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.16,12),material(0x17191e));
+      w.rotation.z=Math.PI/2;w.position.set(x,.35,zz);mesh.add(w);
+    }
+  }else{
+    mesh=new THREE.Mesh(
+      new THREE.DodecahedronGeometry(.8,1),
+      material(0x827d76,{roughness:1})
+    );
+    mesh.scale.set(1,1.1,1);
+    mesh.position.y=.65;
+  }
+  mesh.position.x=laneX[laneIndex];
+  mesh.position.z=z;
+  mesh.traverse(o=>{if(o.isMesh)o.castShadow=true});
+  scene.add(mesh);
+  obstacles.push({mesh,type,lane:laneIndex});
+}
+function createCoin(laneIndex,z){
+  const mesh=new THREE.Mesh(
+    new THREE.TorusGeometry(.34,.12,10,20),
+    material(0xffca35,{metalness:.65,roughness:.25,emissive:0x704300})
+  );
+  mesh.position.set(laneX[laneIndex],1.05,z);
+  scene.add(mesh);coins.push({mesh,lane:laneIndex});
+}
+function createGem(laneIndex,z){
+  const mesh=new THREE.Mesh(
+    new THREE.OctahedronGeometry(.48),
+    material(0x36eaff,{metalness:.5,roughness:.12,emissive:0x087b99})
+  );
+  mesh.position.set(laneX[laneIndex],1.25,z);
+  scene.add(mesh);gems.push({mesh,lane:laneIndex});
+}
+function createPowerup(laneIndex,z){
+  const mesh=new THREE.Mesh(
+    new THREE.IcosahedronGeometry(.48,1),
+    material(0x6c8cff,{emissive:0x2538aa})
+  );
+  mesh.position.set(laneX[laneIndex],1.2,z);
+  scene.add(mesh);powerups.push({mesh,lane:laneIndex});
+}
+
+/* إعداد مرحلة جديدة */
+function prepareLevel(){
+  clearItems(obstacles);clearItems(coins);clearItems(gems);clearItems(powerups);
+  const colors=themes[(selectedLevel-1)%themes.length];
+  scene.background.setHex(colors[0]);scene.fog.color.setHex(colors[0]);
+  ground.material.color.setHex(colors[1]);
+  road.material.color.setHex(selectedLevel===6?0x171c2e:0x303846);
+  sideObjects.forEach(t=>{
+    t.children[1].material.color.setHex(colors[2]);
+  });
+  // ثلاث جواهر بالضبط في كل مرحلة
+  createGem(0,-38);
+  createGem(2,-95);
+  createGem(1,-155);
+  createPowerup(1,-210);
+}
+
+/* بدء الجولة */
+window.startGame=()=>{
+  audioReady();
+  selectedLevel=Math.min(Math.max(1,selectedLevel),unlocked);
+  runCoins=0;runGems=0;score=0;distance=0;
+  lane=1;player.position.x=0;player.position.y=0;
+  velocityY=0;jumping=false;sliding=false;
+  shieldActive=shieldOwned;magnetActive=magnetOwned;
+  shieldOwned=false;magnetOwned=false;
+  shieldTimer=shieldActive?0:0;magnetTimer=0;
+  spawnTimer=0;coinTimer=0;
+  prepareLevel();
+  running=true;paused=false;
+  screens.forEach(id=>document.getElementById(id).classList.add("hidden"));
+  document.getElementById("hud").style.display="flex";
+  document.getElementById("controls").style.display="flex";
+  document.getElementById("progress").style.display="block";
+  updateHUD();
+  if(!musicOn)startMusic();
+};
+
+/* التحكم */
+function moveLeft(){if(running&&!paused)lane=Math.max(0,lane-1)}
+function moveRight(){if(running&&!paused)lane=Math.min(2,lane+1)}
+function jump(){
+  if(running&&!paused&&!jumping){
+    jumping=true;velocityY=8.2;tone(420,.1);
+  }
+}
+function slide(){
+  if(running&&!paused&&!jumping){
+    sliding=true;setTimeout(()=>sliding=false,650);
+  }
+}
+document.getElementById("left").addEventListener("pointerdown",moveLeft);
+document.getElementById("right").addEventListener("point
